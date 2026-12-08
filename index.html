@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a12">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<meta name="apple-mobile-web-app-title" content="Cash Counter">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Cash Counter</title>
+<style>
+  :root {
+    --bg: #060a12;
+    --surface: #0d1422;
+    --surface2: #121b2e;
+    --border: #1c273d;
+    --text: #e8edf5;
+    --muted: #7d8aa3;
+    --accent: #2dd4a0;
+    --accent-ink: #04130e;
+    --danger: #f87171;
+    --warn: #fbbf24;
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f5f9;
+    --surface: #ffffff;
+    --surface2: #eef1f6;
+    --border: #dde2ec;
+    --text: #0c1424;
+    --muted: #66728a;
+    --accent: #0f9d78;
+    --accent-ink: #ffffff;
+    --danger: #dc2626;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 14px 0;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 4px 12px;
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: 0;
+    background: transparent; color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn:active { background: var(--surface2); }
+  .icon-btn.muted { color: var(--muted); }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 14px 10px;
+    margin-bottom: 12px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--accent); }
+
+  .row {
+    display: grid;
+    grid-template-columns: 62px 18px 1fr 18px 96px;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 0;
+  }
+  .row .d { font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; padding-right: 4px; }
+  .row .op { color: var(--accent); text-align: center; font-size: 16px; opacity: .85; }
+  .row input {
+    width: 100%; min-width: 0;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 18px; font-variant-numeric: tabular-nums;
+    text-align: center;
+    padding: 9px 6px;
+    outline: none;
+  }
+  .row input:focus { border-color: var(--accent); }
+  .row input::placeholder { color: var(--muted); opacity: .5; }
+  .row .amt { font-size: 17px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .amt.zero { color: var(--muted); font-weight: 500; opacity: .6; }
+
+  .expected {
+    display: flex; align-items: center; gap: 10px; justify-content: space-between;
+  }
+  .expected label { font-size: 14px; color: var(--muted); }
+  .expected input {
+    width: 130px;
+    background: var(--surface2); border: 1px solid transparent; border-radius: 10px;
+    color: var(--text); font-size: 17px; text-align: right; padding: 9px 12px; outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .expected input:focus { border-color: var(--accent); }
+  .diff { margin-top: 10px; font-size: 14px; font-weight: 600; text-align: right; min-height: 18px; padding-bottom: 4px; }
+  .diff.over { color: var(--warn); }
+  .diff.short { color: var(--danger); }
+  .diff.even { color: var(--accent); }
+
+  .spacer { flex: 1; }
+  .totalbar {
+    position: sticky; bottom: 0;
+    padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, transparent);
+  }
+  .totalbar-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 8px 8px 8px 16px;
+  }
+  .total-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .total-value { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+  .actions { display: flex; gap: 2px; }
+  .clear-btn.armed { background: var(--danger); color: #fff; width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; }
+
+  /* settings sheet */
+  .scrim {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    max-width: 480px; margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border); border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+    max-height: 85vh; overflow-y: auto;
+    transform: translateY(105%); transition: transform .25s ease;
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheet-head h3 { margin: 0; font-size: 17px; }
+  .section { margin-top: 18px; }
+  .section h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .seg { display: flex; background: var(--surface2); border-radius: 12px; padding: 3px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+    border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .add-row { display: flex; gap: 8px; }
+  .add-row input {
+    flex: 1; min-width: 0; background: var(--surface2); border: 1px solid transparent; border-radius: 10px;
+    color: var(--text); font-size: 16px; padding: 10px 12px; outline: none;
+  }
+  .add-row input:focus { border-color: var(--accent); }
+  .btn {
+    border: 0; background: var(--accent); color: var(--accent-ink);
+    font-weight: 700; font-size: 14px; border-radius: 10px; padding: 0 16px; cursor: pointer;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 20px);
+    background: var(--text); color: var(--bg);
+    padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="width:40px"></div>
+    <h1>Cash Counter</h1>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">
+      <svg class="i" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+    </button>
+  </header>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Denominations</h2>
+      <button class="icon-btn" id="sortBtn" aria-label="Change sort order"></button>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <div class="card">
+    <div class="expected">
+      <label for="expected">Expected total (optional)</label>
+      <input id="expected" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+    </div>
+    <div class="diff" id="diff"></div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="totalbar">
+    <div class="totalbar-inner">
+      <div>
+        <div class="total-label">Total</div>
+        <div class="total-value" id="total">$0.00</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="copyBtn" aria-label="Copy">
+          <svg class="i" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        </button>
+        <button class="icon-btn" id="shareBtn" aria-label="Share">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+        </button>
+        <button class="icon-btn clear-btn" id="clearBtn" aria-label="Clear all">
+          <svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div class="sheet-head">
+    <h3>Settings</h3>
+    <button class="icon-btn muted" id="closeSettings" aria-label="Close">
+      <svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="section">
+    <h4>Theme</h4>
+    <div class="seg" id="themeSeg">
+      <button data-v="dark">Dark</button>
+      <button data-v="light">Light</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h4>Order</h4>
+    <div class="seg" id="orderSeg">
+      <button data-v="desc">Largest first</button>
+      <button data-v="asc">Smallest first</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h4>Show denominations</h4>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="section">
+    <h4>Add custom denomination</h4>
+    <div class="add-row">
+      <input id="customVal" type="text" inputmode="decimal" placeholder="e.g. 10.00 for a $10 roll" autocomplete="off">
+      <button class="btn" id="addCustom">Add</button>
+    </div>
+    <div class="hint">Useful for coin rolls or bundles. Custom entries can be hidden with the chips above.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // All money is stored as whole cents so the math never has rounding errors.
+  var BASE = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 25, 10, 5, 1];
+  var KEY = 'cashcounter.v1';
+
+  var state = { theme: 'dark', order: 'desc', hidden: [], custom: [], counts: {}, expected: '' };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && typeof s === 'object') {
+          state.theme = s.theme === 'light' ? 'light' : 'dark';
+          state.order = s.order === 'asc' ? 'asc' : 'desc';
+          state.hidden = Array.isArray(s.hidden) ? s.hidden : [];
+          state.custom = Array.isArray(s.custom) ? s.custom : [];
+          state.counts = s.counts && typeof s.counts === 'object' ? s.counts : {};
+          state.expected = typeof s.expected === 'string' ? s.expected : '';
+        }
+      }
+    } catch (e) { /* storage unavailable, run in memory */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function fmtMoney(cents) {
+    var neg = cents < 0;
+    var c = Math.abs(cents);
+    var dollars = Math.floor(c / 100);
+    var rem = c % 100;
+    var d = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + '$' + d + '.' + (rem < 10 ? '0' : '') + rem;
+  }
+  function fmtDenom(cents) {
+    if (cents >= 100 && cents % 100 === 0) return String(cents / 100);
+    return (cents / 100).toFixed(2);
+  }
+  function parseMoney(str) {
+    var s = String(str || '').replace(/[^0-9.]/g, '');
+    if (!s) return 0;
+    var parts = s.split('.');
+    var whole = parseInt(parts[0] || '0', 10) || 0;
+    var frac = (parts[1] || '').slice(0, 2);
+    while (frac.length < 2) frac += '0';
+    return whole * 100 + parseInt(frac, 10);
+  }
+
+  function allDenoms() {
+    var list = BASE.concat(state.custom.filter(function (c) { return BASE.indexOf(c) === -1; }));
+    list.sort(function (a, b) { return state.order === 'desc' ? b - a : a - b; });
+    return list;
+  }
+  function visibleDenoms() {
+    return allDenoms().filter(function (c) { return state.hidden.indexOf(c) === -1; });
+  }
+
+  function countOf(c) {
+    var n = parseInt(state.counts[c], 10);
+    return isNaN(n) || n < 0 ? 0 : n;
+  }
+  function total() {
+    return visibleDenoms().reduce(function (sum, c) { return sum + c * countOf(c); }, 0);
+  }
+
+  var ICON_DESC = '<svg class="i" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>';
+  var ICON_ASC = '<svg class="i" viewBox="0 0 24 24"><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="M11 12h4"/><path d="M11 16h7"/><path d="M11 20h10"/></svg>';
+
+  function renderRows() {
+    var box = $('rows');
+    box.innerHTML = '';
+    visibleDenoms().forEach(function (c) {
+      var n = countOf(c);
+      var row = document.createElement('div');
+      row.className = 'row';
+
+      var d = document.createElement('div');
+      d.className = 'd';
+      d.textContent = fmtDenom(c);
+
+      var x = document.createElement('div');
+      x.className = 'op';
+      x.textContent = '×';
+
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.setAttribute('pattern', '[0-9]*');
+      inp.autocomplete = 'off';
+      inp.placeholder = '0';
+      inp.value = n > 0 ? String(n) : '';
+      inp.setAttribute('aria-label', 'Count of ' + fmtDenom(c));
+      inp.dataset.c = String(c);
+
+      var eq = document.createElement('div');
+      eq.className = 'op';
+      eq.textContent = '=';
+
+      var amt = document.createElement('div');
+      amt.className = 'amt' + (n > 0 ? '' : ' zero');
+      amt.textContent = fmtMoney(c * n);
+
+      inp.addEventListener('input', function () {
+        var digits = inp.value.replace(/[^0-9]/g, '').slice(0, 7);
+        if (digits !== inp.value) inp.value = digits;
+        var q = digits ? parseInt(digits, 10) : 0;
+        if (q > 0) state.counts[c] = q; else delete state.counts[c];
+        amt.textContent = fmtMoney(c * q);
+        amt.className = 'amt' + (q > 0 ? '' : ' zero');
+        updateTotals();
+        save();
+      });
+      inp.addEventListener('focus', function () { setTimeout(function () { inp.select(); }, 0); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var all = box.querySelectorAll('input');
+          for (var i = 0; i < all.length; i++) {
+            if (all[i] === inp) {
+              if (all[i + 1]) all[i + 1].focus(); else inp.blur();
+              break;
+            }
+          }
+        }
+      });
+
+      row.appendChild(d); row.appendChild(x); row.appendChild(inp); row.appendChild(eq); row.appendChild(amt);
+      box.appendChild(row);
+    });
+  }
+
+  function updateTotals() {
+    var t = total();
+    $('total').textContent = fmtMoney(t);
+    var diff = $('diff');
+    var exp = parseMoney(state.expected);
+    if (!state.expected.trim() || exp === 0) {
+      diff.textContent = '';
+      diff.className = 'diff';
+      return;
+    }
+    var delta = t - exp;
+    if (delta === 0) { diff.textContent = 'Balanced'; diff.className = 'diff even'; }
+    else if (delta > 0) { diff.textContent = 'Over by ' + fmtMoney(delta); diff.className = 'diff over'; }
+    else { diff.textContent = 'Short by ' + fmtMoney(-delta); diff.className = 'diff short'; }
+  }
+
+  function renderSettings() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', state.theme === 'light' ? '#f3f5f9' : '#060a12');
+
+    Array.prototype.forEach.call($('themeSeg').children, function (b) {
+      b.classList.toggle('on', b.dataset.v === state.theme);
+    });
+    Array.prototype.forEach.call($('orderSeg').children, function (b) {
+      b.classList.toggle('on', b.dataset.v === state.order);
+    });
+    $('sortBtn').innerHTML = state.order === 'desc' ? ICON_DESC : ICON_ASC;
+
+    var chips = $('chips');
+    chips.innerHTML = '';
+    allDenoms().forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'chip' + (state.hidden.indexOf(c) === -1 ? ' on' : '');
+      b.textContent = fmtDenom(c);
+      b.addEventListener('click', function () {
+        var i = state.hidden.indexOf(c);
+        if (i === -1) state.hidden.push(c); else state.hidden.splice(i, 1);
+        save(); renderAll();
+      });
+      chips.appendChild(b);
+    });
+  }
+
+  function renderAll() {
+    renderSettings();
+    renderRows();
+    $('expected').value = state.expected;
+    updateTotals();
+  }
+
+  function summary() {
+    var lines = [];
+    var now = new Date();
+    lines.push('Cash count - ' + now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ' ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+    visibleDenoms().forEach(function (c) {
+      var n = countOf(c);
+      if (n > 0) lines.push('$' + fmtDenom(c) + ' x ' + n + ' = ' + fmtMoney(c * n));
+    });
+    lines.push('Total: ' + fmtMoney(total()));
+    var exp = parseMoney(state.expected);
+    if (state.expected.trim() && exp > 0) {
+      lines.push('Expected: ' + fmtMoney(exp));
+      var d = total() - exp;
+      lines.push(d === 0 ? 'Balanced' : (d > 0 ? 'Over by ' : 'Short by ') + fmtMoney(Math.abs(d)));
+    }
+    return lines.join('\n');
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? resolve() : reject(); } catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  // events
+  $('copyBtn').addEventListener('click', function () {
+    copyText(summary()).then(function () { toast('Copied'); }, function () { toast('Could not copy'); });
+  });
+  $('shareBtn').addEventListener('click', function () {
+    var text = summary();
+    if (navigator.share) {
+      navigator.share({ title: 'Cash count', text: text }).catch(function () {});
+    } else {
+      copyText(text).then(function () { toast('Copied'); }, function () { toast('Could not share'); });
+    }
+  });
+
+  var clearTimer = null;
+  $('clearBtn').addEventListener('click', function () {
+    var btn = $('clearBtn');
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.dataset.html = btn.innerHTML;
+      btn.textContent = 'Tap to clear';
+      clearTimer = setTimeout(disarm, 3000);
+      return;
+    }
+    state.counts = {};
+    state.expected = '';
+    save(); disarm(); renderAll();
+    toast('Cleared');
+  });
+  function disarm() {
+    var btn = $('clearBtn');
+    clearTimeout(clearTimer);
+    if (btn.classList.contains('armed')) {
+      btn.classList.remove('armed');
+      btn.innerHTML = btn.dataset.html;
+    }
+  }
+
+  $('sortBtn').addEventListener('click', function () {
+    state.order = state.order === 'desc' ? 'asc' : 'desc';
+    save(); renderAll();
+  });
+
+  $('expected').addEventListener('input', function (e) {
+    var v = e.target.value.replace(/[^0-9.]/g, '');
+    if (v !== e.target.value) e.target.value = v;
+    state.expected = v;
+    updateTotals(); save();
+  });
+
+  function openSheet(open) {
+    $('sheet').classList.toggle('open', open);
+    $('scrim').classList.toggle('open', open);
+  }
+  $('openSettings').addEventListener('click', function () { openSheet(true); });
+  $('closeSettings').addEventListener('click', function () { openSheet(false); });
+  $('scrim').addEventListener('click', function () { openSheet(false); });
+
+  Array.prototype.forEach.call($('themeSeg').children, function (b) {
+    b.addEventListener('click', function () { state.theme = b.dataset.v; save(); renderSettings(); });
+  });
+  Array.prototype.forEach.call($('orderSeg').children, function (b) {
+    b.addEventListener('click', function () { state.order = b.dataset.v; save(); renderAll(); });
+  });
+
+  $('addCustom').addEventListener('click', function () {
+    var inp = $('customVal');
+    var c = parseMoney(inp.value);
+    if (c <= 0 || c > 100000000) { toast('Enter an amount above 0'); return; }
+    if (BASE.indexOf(c) !== -1 || state.custom.indexOf(c) !== -1) { toast('Already in the list'); return; }
+    state.custom.push(c);
+    var i = state.hidden.indexOf(c);
+    if (i !== -1) state.hidden.splice(i, 1);
+    inp.value = '';
+    save(); renderAll();
+    toast('Added ' + fmtDenom(c));
+  });
+
+  load();
+  renderAll();
+})();
+</script>
+</body>
+</html>
