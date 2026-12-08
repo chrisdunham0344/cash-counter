@@ -20,9 +20,14 @@
     --text: #e8edf5;
     --muted: #7d8aa3;
     --accent: #2dd4a0;
+    --accent-soft: rgba(45, 212, 160, .12);
+    --accent-line: rgba(45, 212, 160, .38);
     --accent-ink: #04130e;
     --danger: #f87171;
     --warn: #fbbf24;
+    --glow: rgba(45, 212, 160, .13);
+    --shadow: 0 18px 50px -22px rgba(45, 212, 160, .35);
+    --hair: rgba(255, 255, 255, .05);
   }
   :root[data-theme="light"] {
     --bg: #f3f5f9;
@@ -32,14 +37,22 @@
     --text: #0c1424;
     --muted: #66728a;
     --accent: #0f9d78;
+    --accent-soft: rgba(15, 157, 120, .10);
+    --accent-line: rgba(15, 157, 120, .40);
     --accent-ink: #ffffff;
     --danger: #dc2626;
     --warn: #b45309;
+    --glow: rgba(15, 157, 120, .10);
+    --shadow: 0 18px 44px -24px rgba(15, 157, 120, .45);
+    --hair: rgba(255, 255, 255, .8);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    background: var(--bg);
+    background:
+      radial-gradient(120% 55% at 50% -8%, var(--glow), transparent 62%),
+      var(--bg);
+    background-attachment: fixed;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -47,98 +60,169 @@
   .app {
     max-width: 480px;
     margin: 0 auto;
-    min-height: 100%;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
     padding: env(safe-area-inset-top) 14px 0;
   }
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 4px 12px;
+    padding: 14px 2px 10px;
   }
-  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .3px; }
   .icon-btn {
     width: 40px; height: 40px; border-radius: 12px; border: 0;
     background: transparent; color: var(--accent);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: background .15s;
   }
   .icon-btn:active { background: var(--surface2); }
   .icon-btn.muted { color: var(--muted); }
   svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  svg.s { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    border-radius: 24px;
+    padding: 20px 20px 16px;
+    margin-bottom: 12px;
+    background: linear-gradient(155deg, var(--surface2) 0%, var(--surface) 55%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow), inset 0 1px 0 var(--hair);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: ""; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px;
+    background: radial-gradient(circle, var(--glow), transparent 68%);
+    pointer-events: none;
+  }
+  .hero-top { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+  .eyebrow {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .exp-field {
+    display: flex; align-items: baseline; gap: 4px;
+    margin-top: 6px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    transition: border-color .2s;
+  }
+  .exp-field:focus-within { border-color: var(--accent); }
+  .exp-field .cur { font-size: 26px; font-weight: 600; color: var(--muted); }
+  .exp-field input {
+    flex: 1; min-width: 0; width: 100%;
+    background: transparent; border: 0; outline: none;
+    color: var(--text);
+    font-size: 36px; font-weight: 800; letter-spacing: -.5px;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+  }
+  .exp-field input::placeholder { color: var(--muted); opacity: .35; }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-top: 12px;
+    padding: 6px 12px 6px 10px;
+    border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    background: var(--surface2); color: var(--muted);
+    transition: background .25s, color .25s;
+  }
+  .status.even  { background: var(--accent-soft); color: var(--accent); }
+  .status.over  { background: rgba(251, 191, 36, .13); color: var(--warn); }
+  .status.short { background: rgba(248, 113, 113, .12); color: var(--danger); }
+
+  .ring-wrap { position: relative; width: 92px; height: 92px; }
+  .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { fill: none; stroke: var(--border); stroke-width: 7; }
+  .ring .bar {
+    fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round;
+    transition: stroke-dashoffset .55s cubic-bezier(.2,.8,.2,1), stroke .25s;
+    filter: drop-shadow(0 0 5px var(--accent-line));
+  }
+  .ring.over .bar { stroke: var(--warn); filter: drop-shadow(0 0 5px rgba(251,191,36,.45)); }
+  .ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-text b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .ring-text span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+  .stats {
+    position: relative;
+    display: grid; grid-template-columns: 1fr 1fr;
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .stats > div + div { padding-left: 16px; border-left: 1px solid var(--border); }
+  .stats b { display: block; margin-top: 5px; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #delta.over  { color: var(--warn); }
+  #delta.short { color: var(--danger); }
+  #delta.even  { color: var(--accent); }
+  #delta.none  { color: var(--muted); font-weight: 600; }
+
+  /* ---------- count card ---------- */
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 22px;
     padding: 14px 14px 10px;
     margin-bottom: 12px;
+    box-shadow: inset 0 1px 0 var(--hair);
   }
-  .card-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 6px;
-  }
-  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--accent); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; padding-left: 4px; }
+  .card-head h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
 
   .row {
     display: grid;
-    grid-template-columns: 62px 18px 1fr 18px 96px;
+    grid-template-columns: 60px 16px 1fr 16px 100px;
     align-items: center;
     gap: 6px;
     padding: 5px 0;
   }
-  .row .d { font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; padding-right: 4px; }
-  .row .op { color: var(--accent); text-align: center; font-size: 16px; opacity: .85; }
+  .row .d { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; padding-right: 4px; color: var(--muted); transition: color .2s; }
+  .row.has .d { color: var(--text); }
+  .row .op { color: var(--accent); text-align: center; font-size: 15px; opacity: .55; }
+  .row.has .op { opacity: 1; }
   .row input {
     width: 100%; min-width: 0;
     background: var(--surface2);
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--text);
-    font-size: 18px; font-variant-numeric: tabular-nums;
+    font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;
     text-align: center;
-    padding: 9px 6px;
+    padding: 10px 6px;
     outline: none;
+    transition: border-color .2s, background .2s;
   }
+  .row.has input { background: var(--accent-soft); border-color: var(--accent-line); }
   .row input:focus { border-color: var(--accent); }
-  .row input::placeholder { color: var(--muted); opacity: .5; }
-  .row .amt { font-size: 17px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-  .row .amt.zero { color: var(--muted); font-weight: 500; opacity: .6; }
-
-  .expected {
-    display: flex; align-items: center; gap: 10px; justify-content: space-between;
-  }
-  .expected label { font-size: 14px; color: var(--muted); }
-  .expected input {
-    width: 130px;
-    background: var(--surface2); border: 1px solid transparent; border-radius: 10px;
-    color: var(--text); font-size: 17px; text-align: right; padding: 9px 12px; outline: none;
-    font-variant-numeric: tabular-nums;
-  }
-  .expected input:focus { border-color: var(--accent); }
-  .diff { margin-top: 10px; font-size: 14px; font-weight: 600; text-align: right; min-height: 18px; padding-bottom: 4px; }
-  .diff.over { color: var(--warn); }
-  .diff.short { color: var(--danger); }
-  .diff.even { color: var(--accent); }
+  .row input::placeholder { color: var(--muted); opacity: .45; font-weight: 400; }
+  .row .amt { font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .amt.zero { color: var(--muted); font-weight: 500; opacity: .55; }
 
   .spacer { flex: 1; }
   .totalbar {
     position: sticky; bottom: 0;
     padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
-    background: linear-gradient(to top, var(--bg) 70%, transparent);
+    background: linear-gradient(to top, var(--bg) 68%, transparent);
   }
   .totalbar-inner {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 8px 8px 8px 16px;
+    border-radius: 20px;
+    padding: 8px 8px 8px 18px;
+    box-shadow: 0 -8px 30px -12px rgba(0,0,0,.45), inset 0 1px 0 var(--hair);
   }
-  .total-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .total-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.4px; }
   .total-value { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
   .actions { display: flex; gap: 2px; }
   .clear-btn.armed { background: var(--danger); color: #fff; width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; }
 
-  /* settings sheet */
+  /* ---------- settings sheet ---------- */
   .scrim {
     position: fixed; inset: 0; background: rgba(0,0,0,.55);
     opacity: 0; pointer-events: none; transition: opacity .2s;
@@ -149,7 +233,7 @@
     max-width: 480px; margin: 0 auto;
     background: var(--surface);
     border: 1px solid var(--border); border-bottom: 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: 24px 24px 0 0;
     padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
     max-height: 85vh; overflow-y: auto;
     transform: translateY(105%); transition: transform .25s ease;
@@ -158,7 +242,7 @@
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .sheet-head h3 { margin: 0; font-size: 17px; }
   .section { margin-top: 18px; }
-  .section h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .section h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
   .seg { display: flex; background: var(--surface2); border-radius: 12px; padding: 3px; }
   .seg button {
     flex: 1; border: 0; background: transparent; color: var(--muted);
@@ -191,6 +275,10 @@
     opacity: 0; pointer-events: none; transition: all .2s;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -203,20 +291,36 @@
     </button>
   </header>
 
+  <section class="hero" aria-label="Expected total">
+    <div class="hero-top">
+      <div>
+        <label class="eyebrow" for="expected">Expected total</label>
+        <div class="exp-field">
+          <span class="cur">$</span>
+          <input id="expected" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" id="ring" viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="track" cx="40" cy="40" r="34"/>
+          <circle class="bar" id="bar" cx="40" cy="40" r="34"/>
+        </svg>
+        <div class="ring-text"><b id="pct">0%</b><span>counted</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div><span class="eyebrow">Counted</span><b id="counted">$0.00</b></div>
+      <div><span class="eyebrow">Difference</span><b id="delta" class="none">&mdash;</b></div>
+    </div>
+  </section>
+
   <div class="card">
     <div class="card-head">
       <h2>Denominations</h2>
       <button class="icon-btn" id="sortBtn" aria-label="Change sort order"></button>
     </div>
     <div id="rows"></div>
-  </div>
-
-  <div class="card">
-    <div class="expected">
-      <label for="expected">Expected total (optional)</label>
-      <input id="expected" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
-    </div>
-    <div class="diff" id="diff"></div>
   </div>
 
   <div class="spacer"></div>
@@ -291,6 +395,7 @@
   // All money is stored as whole cents so the math never has rounding errors.
   var BASE = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 25, 10, 5, 1];
   var KEY = 'cashcounter.v1';
+  var RING_C = 2 * Math.PI * 34;
 
   var state = { theme: 'dark', order: 'desc', hidden: [], custom: [], counts: {}, expected: '' };
 
@@ -316,13 +421,16 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function fmtMoney(cents) {
     var neg = cents < 0;
     var c = Math.abs(cents);
-    var dollars = Math.floor(c / 100);
     var rem = c % 100;
-    var d = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return (neg ? '-' : '') + '$' + d + '.' + (rem < 10 ? '0' : '') + rem;
+    return (neg ? '-' : '') + '$' + commas(Math.floor(c / 100)) + '.' + (rem < 10 ? '0' : '') + rem;
+  }
+  function fmtPlain(cents) {
+    var rem = cents % 100;
+    return commas(Math.floor(cents / 100)) + '.' + (rem < 10 ? '0' : '') + rem;
   }
   function fmtDenom(cents) {
     if (cents >= 100 && cents % 100 === 0) return String(cents / 100);
@@ -336,6 +444,22 @@
     var frac = (parts[1] || '').slice(0, 2);
     while (frac.length < 2) frac += '0';
     return whole * 100 + parseInt(frac, 10);
+  }
+
+  // smooth number count-up
+  function tween(el, to) {
+    var from = typeof el._v === 'number' ? el._v : 0;
+    el._v = to;
+    if (el._raf) cancelAnimationFrame(el._raf);
+    if (from === to) { el.textContent = fmtMoney(to); return; }
+    var start = performance.now(), dur = 320;
+    function step(t) {
+      var p = Math.min(1, (t - start) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmtMoney(Math.round(from + (to - from) * e));
+      if (p < 1) el._raf = requestAnimationFrame(step);
+    }
+    el._raf = requestAnimationFrame(step);
   }
 
   function allDenoms() {
@@ -357,6 +481,10 @@
 
   var ICON_DESC = '<svg class="i" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>';
   var ICON_ASC = '<svg class="i" viewBox="0 0 24 24"><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="M11 12h4"/><path d="M11 16h7"/><path d="M11 20h10"/></svg>';
+  var ICON_OK = '<svg class="s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+  var ICON_UP = '<svg class="s" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
+  var ICON_DOWN = '<svg class="s" viewBox="0 0 24 24"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>';
+  var ICON_TARGET = '<svg class="s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>';
 
   function renderRows() {
     var box = $('rows');
@@ -364,7 +492,7 @@
     visibleDenoms().forEach(function (c) {
       var n = countOf(c);
       var row = document.createElement('div');
-      row.className = 'row';
+      row.className = 'row' + (n > 0 ? ' has' : '');
 
       var d = document.createElement('div');
       d.className = 'd';
@@ -399,6 +527,7 @@
         if (q > 0) state.counts[c] = q; else delete state.counts[c];
         amt.textContent = fmtMoney(c * q);
         amt.className = 'amt' + (q > 0 ? '' : ' zero');
+        row.className = 'row' + (q > 0 ? ' has' : '');
         updateTotals();
         save();
       });
@@ -423,18 +552,50 @@
 
   function updateTotals() {
     var t = total();
-    $('total').textContent = fmtMoney(t);
-    var diff = $('diff');
+    tween($('total'), t);
+    tween($('counted'), t);
+
     var exp = parseMoney(state.expected);
-    if (!state.expected.trim() || exp === 0) {
-      diff.textContent = '';
-      diff.className = 'diff';
+    var status = $('status'), delta = $('delta'), ring = $('ring'), bar = $('bar'), pct = $('pct');
+
+    if (exp <= 0) {
+      status.className = 'status';
+      status.innerHTML = ICON_TARGET + '<span>Set a target to track</span>';
+      delta.className = 'none';
+      delta.textContent = '—';
+      ring.className.baseVal = 'ring';
+      bar.style.strokeDasharray = RING_C;
+      bar.style.strokeDashoffset = RING_C;
+      pct.textContent = '–';
       return;
     }
-    var delta = t - exp;
-    if (delta === 0) { diff.textContent = 'Balanced'; diff.className = 'diff even'; }
-    else if (delta > 0) { diff.textContent = 'Over by ' + fmtMoney(delta); diff.className = 'diff over'; }
-    else { diff.textContent = 'Short by ' + fmtMoney(-delta); diff.className = 'diff short'; }
+
+    var diff = t - exp;
+    var ratio = t / exp;
+    var shown = Math.min(1, ratio);
+    bar.style.strokeDasharray = RING_C;
+    bar.style.strokeDashoffset = RING_C * (1 - shown);
+    pct.textContent = Math.min(999, Math.round(ratio * 100)) + '%';
+
+    if (diff === 0) {
+      status.className = 'status even';
+      status.innerHTML = ICON_OK + '<span>Balanced</span>';
+      delta.className = 'even';
+      delta.textContent = '$0.00';
+      ring.className.baseVal = 'ring';
+    } else if (diff > 0) {
+      status.className = 'status over';
+      status.innerHTML = ICON_UP + '<span>Over by ' + fmtMoney(diff) + '</span>';
+      delta.className = 'over';
+      delta.textContent = '+' + fmtMoney(diff);
+      ring.className.baseVal = 'ring over';
+    } else {
+      status.className = 'status short';
+      status.innerHTML = ICON_DOWN + '<span>Short by ' + fmtMoney(-diff) + '</span>';
+      delta.className = 'short';
+      delta.textContent = '-' + fmtMoney(-diff);
+      ring.className.baseVal = 'ring';
+    }
   }
 
   function renderSettings() {
@@ -465,10 +626,15 @@
     });
   }
 
+  function showExpected() {
+    var c = parseMoney(state.expected);
+    $('expected').value = c > 0 ? fmtPlain(c) : '';
+  }
+
   function renderAll() {
     renderSettings();
     renderRows();
-    $('expected').value = state.expected;
+    showExpected();
     updateTotals();
   }
 
@@ -483,7 +649,7 @@
     });
     lines.push('Total: ' + fmtMoney(total()));
     var exp = parseMoney(state.expected);
-    if (state.expected.trim() && exp > 0) {
+    if (exp > 0) {
       lines.push('Expected: ' + fmtMoney(exp));
       var d = total() - exp;
       lines.push(d === 0 ? 'Balanced' : (d > 0 ? 'Over by ' : 'Short by ') + fmtMoney(Math.abs(d)));
@@ -555,11 +721,27 @@
     save(); renderAll();
   });
 
-  $('expected').addEventListener('input', function (e) {
-    var v = e.target.value.replace(/[^0-9.]/g, '');
-    if (v !== e.target.value) e.target.value = v;
+  var exp = $('expected');
+  exp.addEventListener('focus', function () {
+    exp.value = state.expected;
+    setTimeout(function () { exp.select(); }, 0);
+  });
+  exp.addEventListener('input', function () {
+    var v = exp.value.replace(/[^0-9.]/g, '');
+    var firstDot = v.indexOf('.');
+    if (firstDot !== -1) v = v.slice(0, firstDot + 1) + v.slice(firstDot + 1).replace(/\./g, '').slice(0, 2);
+    v = v.slice(0, 12);
+    if (v !== exp.value) exp.value = v;
     state.expected = v;
     updateTotals(); save();
+  });
+  exp.addEventListener('blur', showExpected);
+  exp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var first = $('rows').querySelector('input');
+      if (first) first.focus(); else exp.blur();
+    }
   });
 
   function openSheet(open) {
